@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebView Browser</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0a0a0f;
+        --surface: #12121a;
+        --surface2: #1a1a26;
+        --border: #2a2a3e;
+        --accent: #7c6af7;
+        --accent2: #f76ac8;
+        --accent3: #6af7c8;
+        --text: #e8e6ff;
+        --text-muted: #7b79a0;
+        --error: #f76a6a;
+        --bar-h: 64px;
+        --radius: 12px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Syne", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* ── TOP BAR ── */
+      #topbar {
+        height: var(--bar-h);
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 20px;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 10;
+      }
+
+      .brand {
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        white-space: nowrap;
+        background: linear-gradient(
+          120deg,
+          var(--accent),
+          var(--accent2),
+          var(--accent3)
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-right: 8px;
+      }
+
+      /* nav buttons */
+      .nav-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        font-size: 16px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s, color 0.2s, border-color 0.2s;
+        flex-shrink: 0;
+      }
+      .nav-btn:hover {
+        background: var(--border);
+        color: var(--text);
+        border-color: var(--accent);
+      }
+      .nav-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      /* address bar */
+      #url-form {
+        flex: 1;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .addr-wrap {
+        flex: 1;
+        position: relative;
+      }
+
+      .secure-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 13px;
+        color: var(--accent3);
+        pointer-events: none;
+        transition: color 0.3s;
+      }
+      .secure-icon.insecure {
+        color: var(--text-muted);
+      }
+
+      #url-input {
+        width: 100%;
+        height: 38px;
+        background: var(--surface2);
+        border: 1.5px solid var(--border);
+        border-radius: 999px;
+        padding: 0 42px 0 36px;
+        font-family: "DM Mono", monospace;
+        font-size: 13px;
+        color: var(--text);
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      #url-input::placeholder {
+        color: var(--text-muted);
+      }
+      #url-input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(124, 106, 247, 0.15);
+      }
+
+      #go-btn {
+        height: 38px;
+        padding: 0 22px;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        border: none;
+        border-radius: 999px;
+        color: #fff;
+        font-family: "Syne", sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        letter-spacing: 0.3px;
+        transition: opacity 0.2s, transform 0.15s;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+      #go-btn:hover {
+        opacity: 0.88;
+        transform: translateY(-1px);
+      }
+      #go-btn:active {
+        transform: translateY(0);
+      }
+
+      /* ── PROGRESS BAR ── */
+      #progress {
+        height: 3px;
+        background: linear-gradient(
+          90deg,
+          var(--accent),
+          var(--accent2),
+          var(--accent3)
+        );
+        background-size: 200% 100%;
+        animation: shimmer 1.2s linear infinite;
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 0%;
+        transition: width 0.4s ease;
+        border-radius: 0 2px 2px 0;
+      }
+      @keyframes shimmer {
+        0% {
+          background-position: 200% 0;
+        }
+        100% {
+          background-position: -200% 0;
+        }
+      }
+
+      /* ── STATUS BAR ── */
+      #statusbar {
+        height: 26px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 16px;
+        flex-shrink: 0;
+      }
+      #status-text {
+        font-family: "DM Mono", monospace;
+        font-size: 11px;
+        color: var(--text-muted);
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #load-time {
+        font-family: "DM Mono", monospace;
+        font-size: 11px;
+        color: var(--text-muted);
+        flex-shrink: 0;
+      }
+
+      /* ── VIEWPORT ── */
+      #viewport {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* welcome screen */
+      #welcome {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        text-align: center;
+        padding: 40px;
+        background: var(--bg);
+        z-index: 2;
+      }
+
+      .welcome-logo {
+        font-size: 64px;
+        line-height: 1;
+        filter: drop-shadow(0 0 30px rgba(124, 106, 247, 0.4));
+        animation: float 3s ease-in-out infinite;
+      }
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+
+      .welcome-title {
+        font-size: 36px;
+        font-weight: 800;
+        letter-spacing: -1px;
+        background: linear-gradient(
+          120deg,
+          var(--accent),
+          var(--accent2),
+          var(--accent3)
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .welcome-sub {
+        font-size: 15px;
+        color: var(--text-muted);
+        max-width: 420px;
+        line-height: 1.6;
+        font-weight: 400;
+      }
+
+      .quick-links {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 8px;
+      }
+      .ql-btn {
+        padding: 7px 16px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--text-muted);
+        font-family: "DM Mono", monospace;
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .ql-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: rgba(124, 106, 247, 0.08);
+      }
+
+      /* error screen */
+      #error-screen {
+        position: absolute;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: var(--bg);
+        z-index: 3;
+        padding: 40px;
+        text-align: center;
+      }
+      .err-icon {
+        font-size: 56px;
+        filter: drop-shadow(0 0 20px rgba(247, 106, 106, 0.3));
+      }
+      .err-title {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--error);
+        letter-spacing: -0.5px;
+      }
+      .err-msg {
+        font-family: "DM Mono", monospace;
+        font-size: 13px;
+        color: var(--text-muted);
+        max-width: 460px;
+        line-height: 1.7;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 20px;
+      }
+      .err-back {
+        padding: 9px 24px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--text);
+        font-family: "Syne", sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+        margin-top: 6px;
+      }
+      .err-back:hover {
+        border-color: var(--accent);
+        background: rgba(124, 106, 247, 0.08);
+      }
+
+      /* iframe */
+      #frame {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: none;
+        background: #fff;
+      }
+
+      /* loading overlay */
+      #loader {
+        position: absolute;
+        inset: 0;
+        background: var(--bg);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        z-index: 4;
+      }
+      .spinner-ring {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        border: 3px solid var(--border);
+        border-top-color: var(--accent);
+        border-right-color: var(--accent2);
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .loader-text {
+        font-family: "DM Mono", monospace;
+        font-size: 12px;
+        color: var(--text-muted);
+        letter-spacing: 1px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- TOP BAR -->
+    <div id="topbar">
+      <span class="brand">⬡ WebView</span>
+
+      <button class="nav-btn" id="back-btn" title="Back" disabled>&#8592;</button>
+      <button class="nav-btn" id="fwd-btn" title="Forward" disabled>&#8594;</button>
+      <button class="nav-btn" id="reload-btn" title="Reload">&#8635;</button>
+      <button class="nav-btn" id="home-btn" title="Home">&#8962;</button>
+
+      <form id="url-form">
+        <div class="addr-wrap">
+          <span class="secure-icon" id="secure-icon">🔒</span>
+          <input
+            type="text"
+            id="url-input"
+            placeholder="Enter a URL — e.g. wikipedia.org"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <button type="submit" id="go-btn">Go</button>
+      </form>
+
+      <div id="progress"></div>
+    </div>
+
+    <!-- VIEWPORT -->
+    <div id="viewport">
+      <!-- Welcome -->
+      <div id="welcome">
+        <div class="welcome-logo">🌐</div>
+        <div class="welcome-title">WebView Browser</div>
+        <p class="welcome-sub">
+          Enter any URL in the address bar above to start browsing. Content is
+          fetched securely through the server proxy.
+        </p>
+        <div class="quick-links">
+          <button class="ql-btn" onclick="loadQuick('en.wikipedia.org')">Wikipedia</button>
+          <button class="ql-btn" onclick="loadQuick('news.ycombinator.com')">Hacker News</button>
+          <button class="ql-btn" onclick="loadQuick('example.com')">Example.com</button>
+          <button class="ql-btn" onclick="loadQuick('httpbin.org')">HTTPBin</button>
+        </div>
+      </div>
+
+      <!-- Loader -->
+      <div id="loader">
+        <div class="spinner-ring"></div>
+        <div class="loader-text">FETCHING PAGE…</div>
+      </div>
+
+      <!-- Error Screen -->
+      <div id="error-screen">
+        <div class="err-icon">⚠️</div>
+        <div class="err-title">Can't Reach Page</div>
+        <div class="err-msg" id="err-msg-text">Unknown error occurred.</div>
+        <button class="err-back" onclick="goHome()">← Go Home</button>
+      </div>
+
+      <!-- iframe -->
+      <iframe id="frame" sandbox="allow-same-origin allow-scripts allow-forms allow-popups" title="Browsed Page"></iframe>
+    </div>
+
+    <!-- STATUS BAR -->
+    <div id="statusbar">
+      <div id="status-text">Ready</div>
+      <div id="load-time"></div>
+    </div>
+
+    <script>
+      const urlInput = document.getElementById("url-input");
+      const urlForm = document.getElementById("url-form");
+      const frame = document.getElementById("frame");
+      const welcome = document.getElementById("welcome");
+      const loader = document.getElementById("loader");
+      const errorScreen = document.getElementById("error-screen");
+      const errMsgText = document.getElementById("err-msg-text");
+      const statusText = document.getElementById("status-text");
+      const loadTimeEl = document.getElementById("load-time");
+      const progressBar = document.getElementById("progress");
+      const secureIcon = document.getElementById("secure-icon");
+      const backBtn = document.getElementById("back-btn");
+      const fwdBtn = document.getElementById("fwd-btn");
+      const reloadBtn = document.getElementById("reload-btn");
+
+      let history = [];
+      let histIdx = -1;
+      let currentUrl = "";
+
+      function setProgress(pct) {
+        progressBar.style.width = pct + "%";
+      }
+
+      function showWelcome() {
+        welcome.style.display = "flex";
+        loader.style.display = "none";
+        errorScreen.style.display = "none";
+        frame.style.display = "none";
+        statusText.textContent = "Ready";
+        loadTimeEl.textContent = "";
+        setProgress(0);
+        urlInput.value = "";
+        currentUrl = "";
+        secureIcon.textContent = "🔒";
+        secureIcon.classList.remove("insecure");
+      }
+
+      function goHome() {
+        showWelcome();
+      }
+
+      function loadQuick(url) {
+        urlInput.value = url;
+        navigate(url);
+      }
+
+      function updateNavBtns() {
+        backBtn.disabled = histIdx <= 0;
+        fwdBtn.disabled = histIdx >= history.length - 1;
+      }
+
+      async function navigate(rawUrl) {
+        const url = rawUrl.trim();
+        if (!url) return;
+
+        // Update address bar
+        urlInput.value = url;
+        currentUrl = url;
+
+        // Update secure icon
+        const normalized = url.startsWith("http") ? url : "https://" + url;
+        secureIcon.textContent = normalized.startsWith("https") ? "🔒" : "🔓";
+        secureIcon.classList.toggle("insecure", !normalized.startsWith("https"));
+
+        // Show loader
+        welcome.style.display = "none";
+        errorScreen.style.display = "none";
+        frame.style.display = "none";
+        loader.style.display = "flex";
+        setProgress(20);
+        statusText.textContent = "Connecting to " + normalized + "…";
+        loadTimeEl.textContent = "";
+
+        const t0 = performance.now();
+
+        try {
+          setProgress(50);
+          const res = await fetch("/fetch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          });
+
+          setProgress(80);
+          const data = await res.json();
+
+          if (!res.ok || data.error) {
+            throw new Error(data.error || "Unknown server error.");
+          }
+
+          // Inject content into iframe via srcdoc
+          frame.srcdoc = data.html;
+          frame.style.display = "block";
+          loader.style.display = "none";
+          setProgress(100);
+
+          const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+          statusText.textContent = "Loaded: " + (data.finalUrl || normalized);
+          loadTimeEl.textContent = elapsed + "s";
+
+          // Add to nav history
+          if (history[histIdx] !== normalized) {
+            history = history.slice(0, histIdx + 1);
+            history.push(normalized);
+            histIdx = history.length - 1;
+          }
+          updateNavBtns();
+
+          setTimeout(() => setProgress(0), 600);
+        } catch (err) {
+          loader.style.display = "none";
+          errorScreen.style.display = "flex";
+          errMsgText.textContent = err.message;
+          statusText.textContent = "Failed to load page.";
+          setProgress(0);
+        }
+      }
+
+      urlForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = urlInput.value.trim();
+        if (val) navigate(val);
+      });
+
+      backBtn.addEventListener("click", () => {
+        if (histIdx > 0) {
+          histIdx--;
+          navigate(history[histIdx]);
+          updateNavBtns();
+        }
+      });
+
+      fwdBtn.addEventListener("click", () => {
+        if (histIdx < history.length - 1) {
+          histIdx++;
+          navigate(history[histIdx]);
+          updateNavBtns();
+        }
+      });
+
+      reloadBtn.addEventListener("click", () => {
+        if (currentUrl) navigate(currentUrl);
+      });
+
+      document.getElementById("home-btn").addEventListener("click", goHome);
+
+      // Show URL in status bar on hover
+      urlInput.addEventListener("focus", () => {
+        urlInput.select();
+      });
+    </script>
+  </body>
+</html>
